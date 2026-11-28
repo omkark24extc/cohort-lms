@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+psycopg2-binary
+pydantic-settings
+email-validator
+python-jose
+pyotp
+qrcode[pil]
+alembic
+pytest

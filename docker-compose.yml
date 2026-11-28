@@ -1,0 +1,13 @@
+services:
+  db:
+    image: postgres:16
+    environment: { POSTGRES_USER: cohort, POSTGRES_PASSWORD: cohort, POSTGRES_DB: cohort }
+    volumes: [pgdata:/var/lib/postgresql/data]
+  backend:
+    build: ./backend
+    env_file: ./backend/.env
+    environment: { DATABASE_URL: "postgresql+psycopg2://cohort:cohort@db:5432/cohort" }
+    ports: ["8000:8000"]
+    depends_on: [db]
+volumes:
+  pgdata:
