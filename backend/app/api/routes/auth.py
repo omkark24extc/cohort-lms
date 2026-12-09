@@ -54,23 +54,32 @@ def signup_profile(body: ProfileIn, user: User = Depends(get_current_user),
                    db: Session = Depends(get_db)):
     if user.status != "incomplete":
         raise HTTPException(400, "Profile already submitted")
+
     if not (body.agree_terms and body.agree_privacy):
         raise HTTPException(400, "You must accept the Terms and Privacy Policy")
+
     for k, v in body.model_dump(exclude={"agree_terms", "agree_privacy"}).items():
         setattr(user, k, v)
-    if settings.SUPER_ADMIN_EMAIL and user.email == settings.SUPER_ADMIN_EMAIL.lower():
-        user.role, user.status = "super_admin", "approved"  # bootstrap first admin
-    else:
-        user.status = "pending"
+
+    user.role = "member"
+    user.status = "pending"
     db.commit()
     return session(user)
 
-
 @router.post("/login")
-def login(body: EmailIn, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == body.email.lower()).first()
+def login(body: CodeIn, db: Session = Depends(get_db)):
+    user = db.query(User).filter(
+        User.email == body.email.lower()
+    ).first()
+
     if not user or not user.totp_enabled:
-        raise HTTPException(401, "Email is not registered. Please sign up first.")
+        raise HTTPException(401, "Invalid login credentials")
+
+    if not user.totp_secret or not verify_totp(
+        user.totp_secret, body.code
+    ):
+        raise HTTPException(401, "Invalid authenticator code")
+
     return session(user)
 
 

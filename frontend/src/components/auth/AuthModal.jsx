@@ -30,7 +30,10 @@ export default function AuthModal({ onClose }) {
 
   // Email-only login: verifies email is registered; resumes Step 3 if incomplete.
   const login = () => run(async () => {
-    const { data } = await api.post("/auth/login", { email });
+    const { data } = await api.post("/auth/login", {
+  email: email.trim().toLowerCase(),
+  code
+});
     signIn(data);
     if (data.user.status === "incomplete") { setMode("signup"); setStep(3); }
     else nav(data.user.status === "approved" ? data.user.redirect : "/status");
@@ -113,10 +116,32 @@ export default function AuthModal({ onClose }) {
                 onChange={(e) => setEmail(e.target.value)}
               />
             </label>
-            <p className="muted helper-text">
-              Enter your registered email to sign in directly to your dashboard.
-            </p>
-            <button className="btn full" disabled={!email} onClick={login}>Login →</button>
+            <label className="field-label">
+  6-digit Authenticator Code
+  <input
+    type="text"
+    inputMode="numeric"
+    autoComplete="one-time-code"
+    maxLength={6}
+    placeholder="123456"
+    value={code}
+    onChange={(e) =>
+      setCode(e.target.value.replace(/\D/g, ""))
+    }
+  />
+</label>
+
+<p className="muted helper-text">
+  Enter your registered email and authenticator code.
+</p>
+
+<button
+  className="btn full"
+  disabled={!email.trim() || !/^\d{6}$/.test(code)}
+  onClick={login}
+>
+  Login →
+</button>
           </div>
         )}
 
