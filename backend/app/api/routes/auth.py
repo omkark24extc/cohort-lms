@@ -31,8 +31,12 @@ def signup_start(body: EmailIn, db: Session = Depends(get_db)):
     if user and user.totp_enabled:
         raise HTTPException(409, "Account already exists. Please log in.")
     if not user:
-        user = User(email=email)  # role is ALWAYS member at signup
+        user = User(email=email)
         db.add(user)
+    # Auto-promote Super Admin
+    if email == settings.SUPER_ADMIN_EMAIL.lower():
+        user.role = "super_admin"
+        user.status = "approved"
     user.totp_secret = new_totp_secret()
     db.commit()
     uri = totp_uri(user.totp_secret, email)
@@ -61,7 +65,7 @@ def signup_profile(body: ProfileIn, user: User = Depends(get_current_user),
     for k, v in body.model_dump(exclude={"agree_terms", "agree_privacy"}).items():
         setattr(user, k, v)
 
-    user.role = "member"
+    user.role = user.role or "member"
     user.status = "pending"
     db.commit()
     return session(user)
